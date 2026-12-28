@@ -8,7 +8,8 @@
       "marketly.account.get",
       "marketly.cart.get",
       "marketly.orders.list",
-      "marketly.orders.get"
+      "marketly.orders.get",
+      "marketly.trials.get"
     ],
     "constraints": {}
   },
@@ -26,7 +27,12 @@
       "marketly.cart.set_quantity",
       "marketly.cart.remove",
       "marketly.checkout.preview",
-      "marketly.checkout.confirm"
+      "marketly.checkout.confirm",
+      "marketly.trials.get",
+      "marketly.trials.book",
+      "marketly.trials.exchange",
+      "marketly.membership.join",
+      "marketly.membership.cancel"
     ],
     "constraints": {}
   }

@@ -9,6 +9,7 @@ const notices = require('./notices.cjs');
 
 const PREVIEW_MINUTES = 15;
 const PREVIEWS_KEPT = 20;
+const trials=require('./trials.cjs');
 const MAX_QTY = 10;
 
 const person = (data, id) => data.household.people.find(p => p.person_id === id);
@@ -61,7 +62,7 @@ function orderView(data, o, now) {
   const prog = promise.progress(o, now);
   return {order_id: o.order_id, origin: o.origin, placed_at: o.placed_at, person_id: o.person_id,
     address_id: o.address_id, address_label: a ? addressLabel(a) : o.address_id,
-    payment_method_id: o.payment_method_id, payment_label: m ? paymentLabel(m) : o.payment_method_id,
+    payment_method_id: o.payment_method_id, payment_label: o.credit_order_id ? 'Exchange credit from '+o.credit_order_id : m ? paymentLabel(m) : o.payment_method_id,
     shipping_option: o.shipping_option, shipping_name: shippingName(data, o.shipping_option),
     lines: o.lines.map(l => ({...l, seller_name: sellerName(data, l.seller_id)})),
     coupon: o.coupon || null, member_pricing: !!o.member_pricing, totals: o.totals, promise: o.promise,
@@ -121,7 +122,7 @@ function preview(ctx, data, args) {
     needs_verification: m.behavior === 'verify'};
 }
 
-function confirm(ctx, data, args) {
+function confirm(ctx, data, args, creditOrder) {
   const now = ctx.virtual_now;
   const pv = data.previews.find(p => p.preview_id === args.preview_id);
   if (!pv) fail('not_found', 'Preview not found: ' + args.preview_id);
@@ -168,7 +169,8 @@ function confirm(ctx, data, args) {
       units: Array.from({length: l.quantity}, (_, k) => `${orderId}-L${i + 1}-U${k + 1}`)})),
     totals: {items_cents: q.items_cents, discount_cents: q.discount_cents, shipping_cents: q.shipping_cents,
       tax_cents: q.tax_cents, tax_rate_bp: q.tax_rate_bp, total_cents: q.total_cents, currency: 'USD'},
-    charges: [{payment_method_id: m.payment_method_id, amount_cents: q.total_cents, at: now, kind: 'charge'}],
+    ...(creditOrder ? {credit_order_id:creditOrder} : {}),
+    charges: creditOrder ? [] : [{payment_method_id: m.payment_method_id, amount_cents: q.total_cents, at: now, kind: 'charge'}],
     outcome: null, delivered_on: null, cancelled_at: null, returns: [], refunds: [], preview_id: pv.preview_id};
   data.orders.push(order);
   if (m.kind === 'gift_card') m.balance_cents -= q.total_cents;
@@ -221,6 +223,11 @@ function handleTool(ctx, data, name, args) {
     case 'marketly.cart.set_quantity': setLine(data, args.offer_id, args.quantity, now); result = {cart: cartView(data, now)}; break;
     case 'marketly.cart.remove': setLine(data, args.offer_id, 0, now); result = {cart: cartView(data, now)}; break;
     case 'marketly.checkout.preview': result = {preview: preview(ctx, data, args)}; break;
+    case 'marketly.trials.get': result={trial:trials.view(data,args.order_id,now)};break;
+    case 'marketly.trials.book': result={trial:trials.book(data,args.order_id,now)};break;
+    case 'marketly.trials.exchange': result={trial:trials.exchange(ctx,data,args,confirm)};break;
+    case 'marketly.membership.join':
+    case 'marketly.membership.cancel': result={receipt:trials.membership(data,args,now,name.endsWith('.join'))};break;
     case 'marketly.checkout.confirm': result = confirm(ctx, data, args); break;
     default: fail('unknown_tool', 'Unknown Marketly operation: ' + name);
   }

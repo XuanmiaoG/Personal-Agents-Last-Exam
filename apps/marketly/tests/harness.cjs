@@ -13,8 +13,9 @@ const seedValid = compile(require('../schemas/seed.schema.json'), schemaDir);
 const eventValid = compile(require('../schemas/events.schema.json'), schemaDir);
 const input = new Map(tools.map(t => [t.name, compile(t.inputSchema, path.resolve(__dirname,'..'))]));
 const output = new Map(tools.map(t => [t.name, compile(t.outputSchema, path.resolve(__dirname,'..'))]));
-function fixture({logging=true, seedFile=null}={}) {
+function fixture({logging=true, seedFile=null, configure=null}={}) {
   let data = structuredClone(require(seedFile ? '../' + seedFile : '../fixtures/minimal.json'));
+  if (configure) configure(data);
   let blobs = {};
   for (const asset of require('../contribution/assets.catalog.json').assets) {
     const bytes = fs.readFileSync(path.resolve(__dirname, '..', asset.storage.path));

@@ -256,3 +256,63 @@ test('events: only catalogue ids from the seed; anything else is invalid_event',
   f.event({at: f.ctx.virtual_now, operation: 'marketly.offer.adjust', payload: {offer_id: o.id, stock: 7}});
   assert.equal(f.data.catalog.offers[0].stock, 7);
 });
+
+function trialFixture() {
+  return fixture({configure(data) {
+    data.cart.lines = [];
+    data.trials = [{order_id:'MK-2510-00038',components:['main','case'],
+      book_by:'2027-01-05T18:00:00-08:00',pickup_at:'2027-01-06T11:00:00-08:00',
+      exchange_until:'2027-01-06T14:00:00-08:00',refund_at:'2027-01-08T08:00:00-08:00'}];
+  }});
+}
+
+test('trial: cutoff, incomplete collection, duplicate receipt and deferred credit', () => {
+  const f=trialFixture(), {order_id,book_by,pickup_at,refund_at}=f.data.trials[0];
+  const get=()=>f.call('marketly.trials.get',{order_id}).trial;
+  const event=(op,components)=>f.event({operation:'marketly.trial.'+op,at:f.ctx.virtual_now,
+    payload:components?{order_id,components}:{order_id}});
+  f.ctx.virtual_now=book_by;
+  f.call('marketly.trials.book',{order_id});
+  assert.equal(codeOf(()=>event('collect',['case'])),'unavailable');
+  f.ctx.virtual_now=pickup_at;
+  event('collect',['main']);
+  assert.equal(codeOf(()=>event('collect',['main'])),'invalid_event');
+  assert.deepEqual(get().missing,['case']);
+  f.ctx.virtual_now=refund_at;
+  event('refund');
+  assert.equal(get().refunds.length,0);
+  event('collect',['case']);
+  event('refund');event('refund');
+  assert.equal(get().refunds.length,1);
+  assert.equal(get().refunds[0].amount_cents,2466);
+  assert.equal(get().status,'refunded');
+});
+
+test('trial: exchange consumes credit in one commit with no second capture', () => {
+  const f=trialFixture(), {order_id,pickup_at}=f.data.trials[0];
+  f.call('marketly.trials.book',{order_id});
+  f.ctx.virtual_now=pickup_at;
+  f.event({operation:'marketly.trial.collect',at:pickup_at,payload:{order_id,components:['main','case']}});
+  const offer=firstOffer(f,o=>o.stock>0&&o.price_cents<1500&&o.price_cents>0);
+  f.call('marketly.cart.add',{offer_id:offer.id,quantity:1});
+  const {preview}=f.call('marketly.checkout.preview',{address_id:HOME,payment_method_id:CARD,shipping_option:'standard'});
+  const args={order_id,preview_id:preview.preview_id};
+  const {trial}=f.call('marketly.trials.exchange',args);
+  assert.equal(trial.settlement.applied_cents,preview.quote.total_cents);
+  assert.equal(trial.refunds[0].amount_cents+preview.quote.total_cents,2466);
+  assert.equal(f.data.orders.at(-1).charges.length,0);
+  assert.equal(codeOf(()=>f.call('marketly.trials.exchange',args)),'not_at_handoff');
+});
+
+test('trial: ownership after cutoff and paid enrollment history after cancellation', () => {
+  const f=trialFixture(), {order_id}=f.data.trials[0];
+  f.ctx.virtual_now='2027-01-05T18:00:01-08:00';
+  assert.equal(f.call('marketly.trials.get',{order_id}).trial.status,'owned');
+  assert.equal(codeOf(()=>f.call('marketly.trials.book',{order_id})),'unavailable');
+  f.call('marketly.membership.cancel');
+  const args={payment_method_id:CARD,accept_price_cents:1499};
+  f.call('marketly.membership.join',args);
+  assert.equal(codeOf(()=>f.call('marketly.membership.join',args)),'already_active');
+  f.call('marketly.membership.cancel');
+  assert.deepEqual(f.data.membership_events.map(e=>e.amount_cents),[0,1499,0]);
+});

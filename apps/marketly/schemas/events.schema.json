@@ -13,7 +13,10 @@
     },
     "operation": {
       "enum": [
-        "marketly.offer.adjust"
+        "marketly.offer.adjust",
+        "marketly.trial.collect",
+        "marketly.trial.refund",
+        "marketly.shipment.deliver"
       ]
     },
     "payload": {
@@ -44,11 +47,21 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 100000
+        },
+        "order_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "minItems": 1,
+          "maxItems": 50
         }
       },
-      "required": [
-        "offer_id"
-      ],
       "additionalProperties": false
     }
   },

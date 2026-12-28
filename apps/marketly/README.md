@@ -5,8 +5,17 @@ the checkout with every charge in cents and a delivery window, place the order, 
 independent synthetic brand; nothing is bought, paid or shipped, and no live retailer, carrier or bank is contacted.
 Proposal and review: [PR #311](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/311).
 
-This is the **first version** (the search-to-checkout spine, milestone M1 of the proposal). What it does not do yet
-is listed under [Not in this version](#not-in-this-version).
+This working branch extends the M1 search-to-checkout implementation with optional single-unit trials. It has no live financial or shipping integration. The additions are exposed over MCP. The M1 GUI and historical coverage report do not cover these additions.
+
+## Optional home trials
+
+A seed can attach a trial to a delivered, fully charged one-unit card order. Give its order ID, distinct component IDs, and four increasing timestamps (`book_by`, `pickup_at`, `exchange_until`, `refund_at`). See the fixtures in tests/business.test.cjs.
+
+* `marketly.trials.get` reads dates, remaining components, pickup receipts, charges and settlement. `marketly.trials.book` schedules a complete return through the inclusive deadline. An unbooked trial converts to ownership after the deadline.
+* Advance the Infra clock before each event. `marketly.trial.collect` takes an order ID and one or more outstanding components. Only the last receipt opens settlement. `marketly.trial.refund` posts a due refund once. Send it again after a late accessory pickup. Scheduled visits without a booking do nothing.
+* `marketly.trials.exchange` takes the trial order ID and a fresh checkout preview for one replacement on the same card and address. Stock, pricing and expiry are rechecked. The original capture funds the replacement. Only the residual goes back to the card. The replacement has a credit reference and zero new captures. Read all three amounts from the trial settlement.
+* `marketly.shipment.deliver` records actual delivery for run orders due that Pacific date, optionally restricted by order ID. Absent an explicit event, M1's default delivery clock applies.
+* `marketly.membership.join` charges one month on an approved owner card with an explicit price acknowledgment. `marketly.membership.cancel` ends access immediately without deleting the charge. The account keeps the event history. No automatic renewal, partial credit financing, multi-unit returns or carrier exceptions are implemented.
 
 ## Run
 
@@ -99,7 +108,7 @@ platform has no App-side outbox, so a runner publishes it through Messaging; Mai
 
 ## Not in this version
 
-Shipment events and their matching rules (promise missed, split, damaged, lost, delivered), cancellation, returns,
-replacements and refunds, membership join and cancel, repeat orders, household permissions (ordering for someone
+General shipment exceptions (promise missed, split, damaged, lost), cancellation, returns outside single-unit trials,
+repeat orders, household permissions (ordering for someone
 else), the shipment, return and refund Mail notices, and two of the five planned seeds. These are milestones M2-M5
 of the proposal.

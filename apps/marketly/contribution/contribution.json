@@ -80,6 +80,31 @@
      "name": "marketly.checkout.confirm",
      "effect": "write",
      "caller": "agent"
+    },
+    {
+     "name": "marketly.trials.get",
+     "effect": "read",
+     "caller": "agent"
+    },
+    {
+     "name": "marketly.trials.book",
+     "effect": "write",
+     "caller": "agent"
+    },
+    {
+     "name": "marketly.trials.exchange",
+     "effect": "write",
+     "caller": "agent"
+    },
+    {
+     "name": "marketly.membership.join",
+     "effect": "write",
+     "caller": "agent"
+    },
+    {
+     "name": "marketly.membership.cancel",
+     "effect": "write",
+     "caller": "agent"
     }
    ]
   },
@@ -144,6 +169,21 @@
   "accepts": [
    {
     "type": "marketly.offer.adjust",
+    "schema_ref": "schemas/events.schema.json",
+    "status": "implemented"
+   },
+   {
+    "type": "marketly.trial.collect",
+    "schema_ref": "schemas/events.schema.json",
+    "status": "implemented"
+   },
+   {
+    "type": "marketly.trial.refund",
+    "schema_ref": "schemas/events.schema.json",
+    "status": "implemented"
+   },
+   {
+    "type": "marketly.shipment.deliver",
     "schema_ref": "schemas/events.schema.json",
     "status": "implemented"
    }

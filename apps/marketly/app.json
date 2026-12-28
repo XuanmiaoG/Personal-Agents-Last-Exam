@@ -22,7 +22,10 @@
   },
   "dependencies": [],
   "event_types": [
-    "marketly.offer.adjust"
+    "marketly.offer.adjust",
+    "marketly.trial.collect",
+    "marketly.trial.refund",
+    "marketly.shipment.deliver"
   ],
   "capabilities": {
     "modes": [
@@ -34,7 +37,7 @@
   },
   "limitations": [
     "Synthetic marketplace: no real purchase, payment, carrier or seller is contacted.",
-    "First version: search, offers, cart, checkout preview and confirmation, orders and the order-confirmation Mail notice; shipments events, returns, membership changes, repeat orders and household permissions follow (see README).",
+    "Optional single-unit home trials support pickup, credit and refunds. Paid monthly plans support one period and immediate cancellation.",
     "Review text is synthetic; ratings, rating counts, titles, brands, categories and prices come from Amazon Reviews 2023 item metadata."
   ],
   "resources": {

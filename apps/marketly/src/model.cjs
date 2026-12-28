@@ -13,6 +13,7 @@ function unique(list, key, what) {
 
 function validateSeed(ctx, data) {
   references(ctx, data);
+  require('./trials.cjs').validate(data);
   const c = data.catalog, h = data.household;
   const depts = unique(c.departments, 'id', 'department');
   const sellers = unique(c.sellers, 'id', 'seller');

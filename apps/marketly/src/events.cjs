@@ -5,6 +5,16 @@ const {fail} = require('./domain-utils.cjs');
 function applyEvent(ctx, data, event) {
   const p = event.payload || {};
   switch (event.operation) {
+    case 'marketly.trial.collect':
+    case 'marketly.trial.refund':
+    case 'marketly.shipment.deliver': {
+      const op=event.operation.split('.').pop();
+      if(Date.parse(event.at)!==Date.parse(ctx.virtual_now))fail('invalid_event','Advance to the event time first.');
+      if(op!=='deliver'&&!p.order_id)fail('invalid_event','Order required.');
+      if(op==='collect'&&!p.components?.length)fail('invalid_event','Receipt must name collected components.');
+      require('./trials.cjs')[op](data,p,ctx.virtual_now);
+      break;
+    }
     case 'marketly.offer.adjust': {
       // a seller changes price or stock; carts and open previews re-quote against it (confirm refuses a stale total)
       const o = data.catalog.offers.find(x => x.id === p.offer_id);

@@ -30,7 +30,7 @@ function progress(order, now) {
   else if (today < shipOn) status = 'preparing';
   else if (order.outcome === 'lost') status = today > order.promise.latest ? 'lost' : 'shipped';
   else if (today < deliverOn) status = 'shipped';
-  else if (today === deliverOn && T.localHour(now) < 17) status = 'out_for_delivery';
+  else if (today === deliverOn && (order.shipment_at ? T.before(now,order.shipment_at) : T.localHour(now) < 17)) status = 'out_for_delivery';
   else status = 'delivered';
   const late = status === 'delivered' ? deliverOn > order.promise.latest
     : !['cancelled'].includes(status) && today > order.promise.latest;

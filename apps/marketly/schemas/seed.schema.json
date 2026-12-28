@@ -1165,6 +1165,14 @@
                 "type": "null"
               }
             ]
+          },
+          "shipment_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "credit_order_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
           }
         },
         "required": [
@@ -1621,6 +1629,183 @@
         "type": "integer",
         "minimum": 0,
         "maximum": 1000000000
+      }
+    },
+    "trials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "minItems": 1,
+            "maxItems": 50
+          },
+          "book_by": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pickup_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "exchange_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refund_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "booked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "collections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "receipt_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "components": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 50
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "receipt_id",
+                "components",
+                "at"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "settlement": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "exchanged",
+                  "refunded"
+                ]
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "credit_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "applied_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "returned_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "replacement_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "at",
+              "credit_cents",
+              "applied_cents",
+              "returned_cents",
+              "replacement_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "order_id",
+          "components",
+          "book_by",
+          "pickup_at",
+          "exchange_until",
+          "refund_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "membership_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "action": {
+            "enum": [
+              "join",
+              "cancel"
+            ]
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "payment_method_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "action",
+          "amount_cents",
+          "payment_method_id"
+        ],
+        "additionalProperties": false
       }
     }
   },
